@@ -1,5 +1,6 @@
 import type { Plugin } from "@opencode/plugin"
 import { metaFor } from "./meta"
+import { autoEnabled } from "./settings"
 import { appendNote, readNote, tailNotes } from "./store"
 
 type Context = Plugin.Context
@@ -41,7 +42,7 @@ export function registerTools(ctx: Context, notify: Notify): Promise<unknown> {
     editor.add({
       name: "add",
       description:
-        "Append one concise pointer to the user's session notes. Use it after a meaningful chunk of work when note auto-capture is on.",
+        "Append one concise pointer to the user's session notes. Only writes while note auto-capture is enabled for this session; otherwise the call is refused.",
       input: ADD_INPUT,
       options: { namespace: "note", codemode: true },
       async execute(input, context) {
@@ -49,6 +50,10 @@ export function registerTools(ctx: Context, notify: Notify): Promise<unknown> {
         if (!text) return { content: "Nothing to note: text was empty." }
 
         const sessionID = String(context.sessionID)
+        if (!(await autoEnabled(ctx, sessionID))) {
+          return { content: "Auto-capture is off for this session; nothing was written." }
+        }
+
         const meta = await metaFor(ctx, sessionID)
         const wrote = await appendNote(sessionID, text, context.agent || "agent", meta)
         await notify(sessionID, wrote.revision, "tool")

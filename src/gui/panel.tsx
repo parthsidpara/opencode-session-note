@@ -56,6 +56,10 @@ export function NotesPanel(props: { session: MountedSession }) {
     const off = client().events.on("updated", (event) => {
       const data = event.data as { sessionID: string; revision: string; source: string }
       if (data.sessionID !== sessionID()) return
+      if (data.source === "auto") {
+        void refreshAuto()
+        return
+      }
       if (dirty()) {
         setStale(true)
         return
@@ -67,6 +71,15 @@ export function NotesPanel(props: { session: MountedSession }) {
       if (typeof off === "function") off()
     })
   })
+
+  async function refreshAuto() {
+    try {
+      const result = await typed<NoteAuto>(client().auto({ sessionID: sessionID() }))
+      setAuto(result.enabled)
+    } catch {
+      // Badge keeps its previous value; the next read corrects it.
+    }
+  }
 
   async function refreshRevision(): Promise<string> {
     const fresh = await typed<NoteRead>(client().read({ sessionID: sessionID() }))
@@ -98,7 +111,7 @@ export function NotesPanel(props: { session: MountedSession }) {
 
   async function toggleAuto() {
     try {
-      const result = await typed<NoteAuto>(client().auto({ sessionID: sessionID(), enabled: !auto() }))
+      const result = await typed<NoteAuto>(client().auto({ sessionID: sessionID(), toggle: true }))
       setAuto(result.enabled)
     } catch (error) {
       setNotice(`Could not change auto-capture: ${message(error)}`)

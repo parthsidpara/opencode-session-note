@@ -66,6 +66,8 @@ export function registerCommands(ctx: Context, notify: Notify): Promise<unknown>
           const arg = (rest[0] ?? "").toLowerCase()
           const wanted = arg === "on" || arg === "true" ? true : arg === "off" || arg === "false" ? false : undefined
           const enabled = await toggleAuto(ctx, id, wanted)
+          const file = await peekNote(id)
+          await notify(id, file?.revision ?? "", "auto")
           await say(ctx, id, enabled ? "Note auto-capture is **on** for this session." : "Note auto-capture is **off**.")
           return
         }

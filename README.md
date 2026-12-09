@@ -21,8 +21,10 @@ Optionally, the agent appends one-line pointers as the session moves along.
   `- HH:MM (you|agent) text` lines; it never rewrites what you wrote.
 - **Desktop side panel** beside the conversation, per session, with a rendered
   view and an inline editor.
-- **Optional auto-capture**: the agent appends a concise pointer after each
-  meaningful chunk of work. No extra model calls, and a one-click toggle.
+- **Optional auto-capture**: when enabled, the agent appends a one-line pointer
+  after each meaningful chunk of work. When disabled, `note_add` refuses to
+  write — only you can add notes, and only through `/note`. No extra model calls,
+  and a one-click toggle.
 - **Optimistic concurrency** on save: if the file changed underneath you (an
   agent append, or your editor), you get reload/overwrite instead of a silent
   clobber.
@@ -110,9 +112,12 @@ picked up immediately.
   with `0700` directory and `0600` file permissions.
 - Each file starts with frontmatter recording the session id, title, workspace
   directory, and creation time.
-- When auto-capture is on, a small block is added to the model request: the most
-  recent note lines (capped at 15 lines / 3000 characters) plus an instruction to
-  append one concise pointer per meaningful chunk of work.
+- When notes exist, a small block is added to the model request: the most recent
+  lines (capped at 15 lines / 3000 characters) plus the capture state. With
+  auto-capture on, the agent is told to append one line per meaningful chunk of
+  work; with it off, it is told not to write and `note_add` refuses the call.
+- Off is enforced in the tool, not just the prompt: with auto-capture off the
+  only writer is you (`/note`, the panel, or your editor).
 - Notes are **not** deleted when a session is deleted. The directory is an
   archive; remove files yourself when you no longer want them.
 
@@ -141,6 +146,7 @@ The per-session toggle (`/note auto` or the panel badge) overrides the default.
 npm install
 npm run dev        # rebuilds the GUI on save
 npm run typecheck
+npm run check:hook # hook behavior against a fake context, no live plugin
 ```
 
 - The server part reloads when configuration changes; touch

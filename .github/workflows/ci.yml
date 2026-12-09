@@ -20,6 +20,8 @@ jobs:
 
       - run: npm run typecheck
 
+      - run: npm run check:hook
+
       # The GUI bundle is committed so `github:` installs work without a build.
       - name: Check the committed bundle is current
         run: git diff --exit-code -- dist

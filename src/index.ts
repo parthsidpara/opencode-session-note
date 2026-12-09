@@ -4,8 +4,8 @@ import { registerHook } from "./hook"
 import { metaFor } from "./meta"
 import { Notes } from "./rpc"
 import { notesDir } from "./paths"
-import { autoEnabled, setAuto } from "./settings"
-import { appendNote, readNote, writeNote } from "./store"
+import { autoEnabled, setAuto, toggleAuto } from "./settings"
+import { appendNote, peekNote, readNote, writeNote } from "./store"
 import { registerTools } from "./tools"
 
 type Context = Plugin.Context
@@ -64,8 +64,24 @@ export default Plugin.define({
       },
 
       async auto(input) {
-        const { sessionID, enabled } = input as { sessionID: string; enabled?: boolean }
-        const value = enabled === undefined ? await autoEnabled(ctx, sessionID) : await setAuto(ctx, sessionID, enabled)
+        const { sessionID, enabled, toggle } = input as {
+          sessionID: string
+          enabled?: boolean
+          toggle?: boolean
+        }
+        const value =
+          toggle === true
+            ? await toggleAuto(ctx, sessionID)
+            : enabled === undefined
+              ? await autoEnabled(ctx, sessionID)
+              : await setAuto(ctx, sessionID, enabled)
+
+        // A read (no toggle, no explicit value) must not announce a change.
+        if (toggle === true || enabled !== undefined) {
+          const file = await peekNote(sessionID)
+          await emit(sessionID, file?.revision ?? "", "auto")
+        }
+
         return { enabled: value }
       },
     })

@@ -82,7 +82,7 @@ export const Notes = Rpc.define({
     auto: {
       input: {
         type: "object",
-        properties: { sessionID, enabled: { type: "boolean" } },
+        properties: { sessionID, enabled: { type: "boolean" }, toggle: { type: "boolean" } },
         required: ["sessionID"],
         additionalProperties: false,
       },
